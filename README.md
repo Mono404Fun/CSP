@@ -1,48 +1,159 @@
-# 🧠 CSP: Custom Smart Pointers
+# 🌌 Custom Smart Pointers – `custom.hpp`
 
-*Custom C++ smart pointers made with love by Monoal for fun using modern **C++23**.* ✨
+A **single-header C++23 library** that implements three fundamental smart pointers:  
 
-## ⚙️ Core Features
+- **`UniquePointer<T>`** – exclusive ownership  
+- **`SharedPointer<T>`** – shared ownership with reference counting  
+- **`WeakPointer<T>`** – non-owning reference to avoid cycles  
 
-General features that all three smart pointers have:
+This project is a learning-oriented reimplementation of `std::unique_ptr`, `std::shared_ptr`, and `std::weak_ptr`.  
+It’s header-only: just drop `custom.hpp` into your project and start using modern memory management without leaks.  
 
-- ✅ **Generic type** with custom **deleter** support.
-- ✅ Support for **Polymorphism**.
-- ✅ Assignement, dereference, access and bool operators.
-- ✅ Array specialization.
-- ✅ **Safe**, **readable** and **clean** code.
-- ✅ Smart error handling.
-- ✅ Included functions: **get(),  get_deleter(), swap(), reset(), release().**
-- ✅ Deleted Lvalues, Rvalue handling. (UniquePointer)
-- ✅ Reference counting with ControlBlockBase and ControlBlock for security and readability. (SharedPointer & WeakPointer)
-- ✅ Included factory functions for each SP, with array support.
-- ✅ Included static/dynamic casting functions for smart pointers.
-- ✅ Included: **!=** & **==** comparision operators for smart pointers, with handling for null pointer comparision.
+---
 
-## 🔥 Why this repository?  
+## 🚀 Features
 
-This repository is made as an experience to know how different C++ smart pointers work under the hood. It can be useful for beginners or intermediats who want to learn **Classes, Polymorphism, Templates & Generic Types, Dynamic Memory Allocation, Using Atomics & Mutexts (Multithreading)** and even how to make a readable, clean, and organized C++ codes.
+- **UniquePointer**
+  - ✅ Exclusive ownership of dynamically allocated objects
+  - ✅ Move-only (cannot be copied)
+  - ✅ Automatic deletion when out of scope
+  - ✅ Supports arrays via `MakeUniqueArray`
 
-## 💪 How to use the project
+- **SharedPointer**
+  - ✅ Reference-counted ownership
+  - ✅ Control block manages strong/weak counts
+  - ✅ Copyable and assignable
+  - ✅ Custom deleter support
+  - ✅ Aliasing constructor
 
-You can use this project by following these steps:
+- **WeakPointer**
+  - ✅ Observes `SharedPointer` without extending lifetime
+  - ✅ Prevents cyclic references
+  - ✅ `lock()` converts to a `SharedPointer` safely
 
-1. Copy the **.hpp** header file and the **.cpp** source file into your main project folder.
-2. Use the #include pre-processor directive to include the **custom.hpp** file into your working directory.
-3. You can access the three smart pointer classes (UniquePointer, SharedPointer and WeakPointer), which are located inside the **custom** namespace by using the **::** operator:
+---
 
-```cpp
-auto unique_ptr = custom::UniquePointer(new int(10));
+## 📂 File Structure
+
+```plaintext
+/your-repo
+├── custom.hpp # The single header with all smart pointer implementations
+├── README.md # This file
+└── examples.cpp # (optional) usage examples
 ```
 
-or by the "**using**" keyword, so you will be able to use the class names directly without the "**custom**" namespace and the **::** operator:
+---
+
+## 🛠️ Usage Examples
+
+### 1️⃣ UniquePointer
 
 ```cpp
-using namespace custom;
+#include "custom.hpp"
+#include <iostream>
 
-int main()
-{
-    auto unique_ptr = UniquePointer(new int(10)); // We used UniquePointer directly here
-    return 0;
+int main() {
+    UniquePointer<int> ptr = MakeUnique<int>(42);
+    std::cout << *ptr << "\n"; // prints 42
+
+    auto arr = MakeUniqueArray<int[]>(5);
+    for (int i = 0; i < 5; i++) arr[i] = i * 10;
 }
 ```
+
+### 2️⃣ SharedPointer & WeakPointer
+
+```cpp
+#include "custom.hpp"
+#include <iostream>
+
+struct Node {
+    int value;
+    SharedPointer<Node> next;
+    WeakPointer<Node> prev; // avoid cyclic ownership
+    Node(int v) : value(v) {}
+};
+
+int main() {
+    auto a = MakeShared<Node>(1);
+    auto b = MakeShared<Node>(2);
+
+    a->next = b;
+    b->prev = a; // weak pointer prevents cycle
+
+    std::cout << a->next->value << "\n"; // prints 2
+}
+```
+
+### 3️⃣ Aliasing Constructor
+
+```cpp
+#include "custom.hpp"
+#include <iostream>
+
+struct Wrapper {
+    int x;
+    Wrapper(int v) : x(v) {}
+};
+
+int main() {
+    auto sp = MakeShared<Wrapper>(42);
+    SharedPointer<int> alias(sp, &sp->x); // shares ownership, but points to inner int
+
+    std::cout << *alias << "\n"; // prints 42
+}
+```
+
+## 🧠 How It Works
+
+### Control Block
+
+- Stores reference counts (`strong_count`, `weak_count`)  
+- Handles object lifetime and deallocation  
+
+### UniquePointer
+
+- Holds only the raw pointer  
+
+### SharedPointer
+
+- Holds pointer + pointer to control block  
+- Increments/decrements counts on copy/move  
+
+### WeakPointer
+
+- Points to control block but doesn’t affect strong count  
+- `lock()` creates a `SharedPointer` if object still exists  
+
+---
+
+## 🔬 Comparison with Standard Library
+
+| Feature              | UniquePointer | SharedPointer | WeakPointer      |
+|----------------------|---------------|---------------|------------------|
+| Exclusive ownership  | ✅            | ❌            | ❌               |
+| Shared ownership     | ❌            | ✅            | ❌               |
+| Reference counting   | ❌            | ✅            | ✅ (weak only)   |
+| Prevent cycles       | ❌            | ❌            | ✅               |
+| Custom deleter       | ✅            | ✅            | ❌               |
+
+---
+
+## ⚠️ Limitations
+
+- ❌ Educational project – not production-optimized  
+- ❌ Lacks some advanced features (e.g., allocator support)  
+
+---
+
+## 📚 Future Improvements
+
+- ⚡ Intrusive pointer support  
+- 🔐 Debug mode for memory leak detection  
+
+---
+
+## 📜 License
+
+> MIT License – free to use, modify, and distribute.  
+Built for learning, exploration, and modern C++ practice.  
